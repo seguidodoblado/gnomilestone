@@ -131,6 +131,9 @@ sh i18n-compile.sh   # genera los catálogos .mo antes de ejecutar la app o los 
 python3 -m gnomilestone.app
 ```
 
+`pytest` incluye las pruebas de la interfaz (`tests/test_gui.py`), que recorren la ventana real en un proceso sin red y aislado de la
+sesión; necesitan `xvfb`, `xauth` y `dbus` y, si falta algo, se omiten.
+
 ## Licencia
 
 Este proyecto se distribuye bajo la GNU General Public License, versión 3 o posterior
@@ -242,6 +245,9 @@ python3 -m venv --system-site-packages .venv
 sh i18n-compile.sh   # builds the .mo catalogs before running the app or the i18n tests
 python3 -m gnomilestone.app
 ```
+
+`pytest` includes the interface tests (`tests/test_gui.py`), which drive the real window in a process without network and isolated from
+your session; they need `xvfb`, `xauth` and `dbus` and are skipped if anything is missing.
 
 ## License
 
