@@ -5,6 +5,10 @@ en este archivo.
 
 ## [Unreleased]
 
+## [0.3.0-1ubuntu1] - 2026-12-05
+
+Revisión solo de empaquetado: el código de la aplicación no cambia.
+
 ### Added
 
 - Pruebas automáticas de la interfaz (#90) sobre la ventana real, en un proceso sin red y aislado de la sesión, con job propio en la CI

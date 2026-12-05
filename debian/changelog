@@ -1,3 +1,10 @@
+gnomilestone (0.3.0-1ubuntu1) noble; urgency=medium
+
+  * Revisión de empaquetado: pruebas automáticas de la interfaz y job
+    propio en la CI (#90); el código de la aplicación no cambia.
+
+ -- José Antonio Seguido Doblado <jose.antonio.seguido@gmail.com>  Sat, 05 Dec 2026 18:13:22 +0100
+
 gnomilestone (0.3.0-1) noble; urgency=medium
 
   * Ventana de sincronización de GitHub con sus plantillas y preparación
