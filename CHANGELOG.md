@@ -5,6 +5,10 @@ en este archivo.
 
 ## [Unreleased]
 
+### Added
+
+- Pruebas automáticas de la interfaz (#90) sobre la ventana real, en un proceso sin red y aislado de la sesión, con job propio en la CI
+
 ## [0.3.0] - 2026-11-26
 
 ### Added

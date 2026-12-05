@@ -12,12 +12,17 @@ import tempfile
 
 import pytest
 
-_TEMPORAL = tempfile.mkdtemp(prefix="gnomilestone-pruebas-")
-atexit.register(shutil.rmtree, _TEMPORAL, ignore_errors=True)
-for _variable in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "GH_CONFIG_DIR"):
-    os.environ[_variable] = os.path.join(_TEMPORAL, _variable.lower())
-for _variable in ("GH_TOKEN", "GITHUB_TOKEN"):
-    os.environ.pop(_variable, None)
+# Las pruebas comprueban los textos en español, el idioma fuente
+os.environ["LANGUAGE"] = "es"
+
+# En las de interfaz, las carpetas temporales ya las prepara test_gui.py
+if not os.environ.get("GNOMILESTONE_GUI"):
+    _TEMPORAL = tempfile.mkdtemp(prefix="gnomilestone-pruebas-")
+    atexit.register(shutil.rmtree, _TEMPORAL, ignore_errors=True)
+    for _variable in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "GH_CONFIG_DIR"):
+        os.environ[_variable] = os.path.join(_TEMPORAL, _variable.lower())
+    for _variable in ("GH_TOKEN", "GITHUB_TOKEN"):
+        os.environ.pop(_variable, None)
 
 # tests/gui solo se recoge dentro del entorno aislado que prepara test_gui.py
 collect_ignore = [] if os.environ.get("GNOMILESTONE_GUI") else ["gui"]
