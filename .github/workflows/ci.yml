@@ -49,22 +49,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Con el Python del sistema, que es el que ve el PyGObject de apt
       - name: GTK 4, servidor X virtual y bus D-Bus
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-venv python3-gi python3-gi-cairo python3-pygments gir1.2-gtk-4.0 \
-            xvfb xauth dbus-daemon adwaita-icon-theme
+          sudo apt-get install -y python3-gi python3-gi-cairo python3-pygments gir1.2-gtk-4.0 \
+            python3-pytest gettext xvfb xauth dbus-daemon adwaita-icon-theme
 
-      - name: Herramientas de desarrollo
-        run: |
-          python3 -m venv --system-site-packages .venv
-          .venv/bin/pip install pytest
+      - name: Compilar las traducciones
+        run: sh i18n-compile.sh
 
-      # Se omiten en local si falta algo; aquí esa falta es un fallo
+      # Las pruebas se aíslan de la red con un espacio de nombres sin privilegios, que Ubuntu 24.04
+      # restringe por AppArmor
+      - name: Permitir espacios de nombres sin privilegios
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: pytest (interfaz)
         env:
-          GNOMILESTONE_REQUIRE_GUI: "1"
-        run: .venv/bin/pytest -q -rs tests/test_gui.py
+          GNOMILESTONE_REQUIRE_GUI: "1"   # aquí, que falte algo es un fallo, no una omisión
+        run: /usr/bin/python3 -m pytest -q -rs tests/test_gui.py
 
   deb:
     name: Paquete .deb y lintian
