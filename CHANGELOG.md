@@ -5,6 +5,10 @@ en este archivo.
 
 ## [Unreleased]
 
+### Fixed
+
+- Asignaciones: al abrir la pestaña la lista de personas ya no parpadea; un clic en el campo vuelve a mostrar las opciones (#94)
+
 ## [0.3.0-1ubuntu1] - 2026-12-05
 
 Revisión solo de empaquetado: el código de la aplicación no cambia.

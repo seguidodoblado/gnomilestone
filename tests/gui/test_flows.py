@@ -89,6 +89,36 @@ def test_crear_proyecto_y_eliminarlo(window, answers):
     assert window._detail_stack.get_visible_child_name() == "empty"
 
 
+def test_asignaciones_abre_sugerencias_al_pulsar_el_campo(window):
+    """Al cambiar a Asignaciones la lista no debe parpadear; un clic en el campo la abre (#94)."""
+    import time
+
+    proyecto = crear_proyecto(window)
+    window._store.crear_recurso(proyecto.id, "Ana", categoria="personas")
+    dialogo = abrir_dialogo_de_tarea(window)
+    dialogo._notebook.set_current_page(2)  # Asignaciones
+    settle()
+    # El Notebook enfoca el Entry: antes eso abría la lista un instante y luego un
+    # segundo clic ya no la reabría. Esperamos el retardo de ocultado y comprobamos.
+    time.sleep(0.2)
+    settle()
+    sugerencias = dialogo._sugerencias_asignar
+    assert not sugerencias._popover.get_visible()
+    dialogo._asignar_entry.grab_focus()
+    settle()
+    assert not sugerencias._popover.get_visible()
+    # El Entry trae su propio GestureClick; el nuestro abre la lista al soltar (CAPTURE).
+    for controlador in dialogo._asignar_entry.observe_controllers():
+        if isinstance(controlador, Gtk.GestureClick):
+            controlador.emit("released", 1, 0.0, 0.0)
+            settle()
+            if sugerencias._popover.get_visible():
+                break
+    else:
+        raise AssertionError("ningún GestureClick abrió las sugerencias")
+    assert "Ana" in texts(sugerencias._lista)
+
+
 def test_crear_editar_completar_y_eliminar_una_tarea(window, answers):
     pendientes = answers.pending
     proyecto = crear_proyecto(window)
