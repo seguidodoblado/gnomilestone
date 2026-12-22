@@ -67,6 +67,77 @@ def test_preferencias_se_guardan_y_reinician(window, app, monkeypatch):
     assert lanzado == [["/proc/self/exe", "-m", "gnomilestone.app"]] and cerrado
 
 
+def test_preferencias_consulta_github_en_segundo_plano(window, github, monkeypatch):
+    from gnomilestone import github as github_mod
+
+    settings.write_settings({"github_token": "token-de-prueba"})
+    en_curso = threading.Event()
+    liberar = threading.Event()
+    hilos_token = []
+    hilos_peticion = []
+
+    original_obtener_token = github_mod.obtener_token
+
+    def obtener_token_controlado():
+        hilos_token.append(threading.current_thread())
+        return original_obtener_token()
+
+    def request_lento(*args, **_kwargs):
+        github.requests.append(args)
+        hilos_peticion.append(threading.current_thread())
+        en_curso.set()
+        assert liberar.wait(timeout=5)
+        return {"login": "octocat", "name": "Octo Cat", "avatar_url": ""}
+
+    monkeypatch.setattr(github_mod, "obtener_token", obtener_token_controlado)
+    monkeypatch.setattr(github, "request", request_lento)
+
+    window._open_preferences()
+    (preferencias,) = ventanas(PreferencesWindow)
+    assert "Consultando GitHub…" in texts(preferencias)
+
+    pump(en_curso.is_set, what="que arranque la consulta a GitHub")
+    assert hilos_token and hilos_token[0] is not threading.main_thread()
+    assert hilos_peticion and hilos_peticion[0] is not threading.main_thread()
+
+    liberar.set()
+    settle()
+    assert "Conectado como @octocat" in texts(preferencias)
+
+
+def test_preferencias_cerrada_antes_de_responder_github(window, github, monkeypatch):
+    settings.write_settings({"github_token": "token-de-prueba"})
+    en_curso = threading.Event()
+    liberar = threading.Event()
+
+    def request_lento(*args, **_kwargs):
+        github.requests.append(args)
+        en_curso.set()
+        assert liberar.wait(timeout=5)
+        return {"login": "octocat", "name": "Octo Cat", "avatar_url": ""}
+
+    monkeypatch.setattr(github, "request", request_lento)
+
+    window._open_preferences()
+    (preferencias,) = ventanas(PreferencesWindow)
+    pump(en_curso.is_set, what="que arranque la consulta a GitHub")
+
+    preferencias.destroy()
+    liberar.set()
+    settle()
+    assert preferencias not in Gtk.Window.list_toplevels()
+    assert preferencias._lbl_estado_gh.get_label() == "Consultando GitHub…"
+
+
+def test_preferencias_muestra_token_configurado_si_falla_github(window, github):
+    settings.write_settings({"github_token": "token-de-prueba"})
+    window._open_preferences()
+    (preferencias,) = ventanas(PreferencesWindow)
+    settle()
+    assert github.requests == [("user",)]
+    assert "Token configurado" in texts(preferencias)
+
+
 def test_acerca_de(window):
     window._open_about()
     settle()

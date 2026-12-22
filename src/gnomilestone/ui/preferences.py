@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import subprocess
+import threading
+import weakref
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 from gnomilestone import settings, theme
 from gnomilestone.i18n import _
@@ -26,6 +28,20 @@ def _color_acento(widget: Gtk.Widget) -> tuple[float, float, float]:
     if encontrado:
         return (rgba.red, rgba.green, rgba.blue)
     return (0.0, 0.47, 0.84)
+
+
+def _consultar_usuario_github() -> str:
+    """Obtiene el texto de estado de GitHub (puede bloquear por gh CLI o red)."""
+    from gnomilestone.github import GitHubClient, GitHubError, obtener_token
+
+    token_actual = obtener_token()
+    if not token_actual:
+        return _("Sesión no detectada")
+    try:
+        usuario = GitHubClient(token_actual).obtener_usuario_actual()
+        return _("Conectado como @{login}").format(login=usuario.login)
+    except GitHubError:
+        return _("Token configurado")
 
 
 class _VistaPreviaResumen(Gtk.DrawingArea):
@@ -162,19 +178,9 @@ class PreferencesWindow(Gtk.Window):
         titulo_gh.append(Gtk.Label(label=_("Integración con GitHub"), xalign=0))
         box.append(titulo_gh)
 
-        from gnomilestone.github import GitHubClient, GitHubError, obtener_token
-        token_actual = obtener_token()
-        info_gh = _("Sesión no detectada")
-        if token_actual:
-            try:
-                usuario = GitHubClient(token_actual).obtener_usuario_actual()
-                info_gh = _("Conectado como @{login}").format(login=usuario.login)
-            except GitHubError:
-                info_gh = _("Token configurado")
-
-        lbl_estado_gh = Gtk.Label(label=info_gh, xalign=0)
-        lbl_estado_gh.add_css_class("dim-label")
-        box.append(lbl_estado_gh)
+        self._lbl_estado_gh = Gtk.Label(label=_("Consultando GitHub…"), xalign=0)
+        self._lbl_estado_gh.add_css_class("dim-label")
+        box.append(self._lbl_estado_gh)
 
         self._github_token_entry = Gtk.PasswordEntry(
             placeholder_text=_("Personal Access Token (opcional si usas gh CLI)"),
@@ -194,6 +200,19 @@ class PreferencesWindow(Gtk.Window):
         apply_button.add_css_class("suggested-action")
         apply_button.connect("clicked", self._on_apply)
         box.append(apply_button)
+
+        ventana_ref = weakref.ref(self)
+
+        def _actualizar_estado(texto: str) -> bool:
+            ventana = ventana_ref()
+            if ventana is not None and ventana in Gtk.Window.list_toplevels():
+                ventana._lbl_estado_gh.set_label(texto)
+            return GLib.SOURCE_REMOVE
+
+        def _consultar() -> None:
+            GLib.idle_add(_actualizar_estado, _consultar_usuario_github())
+
+        threading.Thread(target=_consultar, daemon=True).start()
 
     def _on_apply(self, _button: Gtk.Button) -> None:
         config = settings.read_settings()
