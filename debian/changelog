@@ -1,3 +1,10 @@
+gnomilestone (0.3.2-1) noble; urgency=medium
+
+  * Preferencias: el estado de GitHub se consulta en segundo plano, así
+    que la ventana ya no se queda bloqueada al abrirse.
+
+ -- José Antonio Seguido Doblado <jose.antonio.seguido@gmail.com>  Tue, 22 Dec 2026 01:46:15 +0100
+
 gnomilestone (0.3.1-1) noble; urgency=medium
 
   * Asignaciones: la lista de personas ya no parpadea al abrir la

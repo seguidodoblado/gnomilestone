@@ -5,6 +5,12 @@ en este archivo.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-22
+
+### Fixed
+
+- Preferencias: el estado de la conexión con GitHub se consulta en segundo plano; la ventana ya no se bloquea al abrirse (#96)
+
 ## [0.3.1] - 2026-12-22
 
 ### Fixed
