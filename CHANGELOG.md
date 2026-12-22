@@ -5,6 +5,8 @@ en este archivo.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-22
+
 ### Fixed
 
 - Asignaciones: al abrir la pestaña la lista de personas ya no parpadea; un clic en el campo vuelve a mostrar las opciones (#94)
