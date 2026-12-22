@@ -212,6 +212,9 @@ class _SugerenciasEntry:
 
     `obtener(texto)` recibe el texto ya en minúsculas y devuelve los nombres a mostrar.
     La lista no toma el foco, así que el campo sigue recibiendo lo que se escribe.
+    Un clic en el campo (o ↓) muestra las opciones; al escribir se filtran. No se abre
+    solo por ganar el foco: al cambiar de pestaña el Notebook enfoca el Entry y la
+    lista parpadeaba, y un segundo clic ya no la reabría.
     """
 
     def __init__(
@@ -223,6 +226,7 @@ class _SugerenciasEntry:
         self._entry = entry
         self._obtener = obtener
         self._on_elegida = on_elegida
+        self._ocultar_id = 0
         self._lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, focusable=False)
         self._lista.connect("row-activated", self._on_fila)
         scroller = Gtk.ScrolledWindow(
@@ -239,26 +243,48 @@ class _SugerenciasEntry:
         self._popover.set_parent(entry)
         entry.connect("destroy", lambda _w: self._popover.unparent())
         entry.connect("changed", lambda _e: self.actualizar(False))
+        # En `released` (CAPTURE): el Entry se come el `pressed` para el cursor, y abrir
+        # en pressed hace que el popover reciba el soltar y la lista se cierre al momento.
+        clic = Gtk.GestureClick()
+        clic.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        clic.connect("released", self._on_clic)
+        entry.add_controller(clic)
         foco = Gtk.EventControllerFocus()
-        foco.connect("enter", lambda _c: self.actualizar(True))
-        foco.connect("leave", lambda _c: GLib.timeout_add(150, self._ocultar))
+        foco.connect("leave", lambda _c: self._programar_ocultar())
         entry.add_controller(foco)
         teclas = Gtk.EventControllerKey()
         teclas.connect("key-pressed", self._on_tecla)
         entry.add_controller(teclas)
 
+    def _on_clic(self, _gesto: Gtk.GestureClick, _n: int, _x: float, _y: float) -> None:
+        self.actualizar(True)
+
     def _on_tecla(self, _ctrl, keyval, _keycode, _estado) -> bool:
         if keyval == Gdk.KEY_Escape and self._popover.get_visible():
             self._popover.popdown()
             return True
+        if keyval in (Gdk.KEY_Down, Gdk.KEY_KP_Down):
+            self.actualizar(True)
+            return True
         return False
 
+    def _programar_ocultar(self) -> None:
+        self._cancelar_ocultar()
+        self._ocultar_id = GLib.timeout_add(150, self._ocultar)
+
+    def _cancelar_ocultar(self) -> None:
+        if self._ocultar_id:
+            GLib.source_remove(self._ocultar_id)
+            self._ocultar_id = 0
+
     def _ocultar(self) -> bool:
+        self._ocultar_id = 0
         if not self._entry.has_focus():
             self._popover.popdown()
         return GLib.SOURCE_REMOVE
 
     def actualizar(self, mostrar_si_vacio: bool) -> None:
+        self._cancelar_ocultar()
         texto = self._entry.get_text().strip().casefold()
         if not texto and not mostrar_si_vacio:
             self._popover.popdown()
@@ -746,7 +772,9 @@ class TaskDialog(Gtk.Window):
             placeholder_text=_("Nombre (se crea al asignar)"), hexpand=True
         )
         self._asignar_entry.connect("activate", self._on_asignar)
-        _SugerenciasEntry(self._asignar_entry, self._sugerencias_recursos, self._on_recurso_sugerido)
+        self._sugerencias_asignar = _SugerenciasEntry(
+            self._asignar_entry, self._sugerencias_recursos, self._on_recurso_sugerido
+        )
         asignar_fila.append(self._asignar_entry)
         asignar_button = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Asignar"))
         asignar_button.connect("clicked", self._on_asignar)
